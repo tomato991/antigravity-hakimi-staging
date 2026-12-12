@@ -2160,6 +2160,10 @@ test('tech drawer, 20s full-trajectory scan, and attachment_scan.py are removed 
   // 2. Collector archive cache reads cleanly and detects archive updates
   const tmpAg = fs.mkdtempSync(path.join(os.tmpdir(), 'hakimi-hist-cache-'));
   try {
+    // Isolate both inputs: the collector otherwise scans the user's CLI history.
+    const agCliDir = path.join(tmpAg, 'cli');
+    fs.mkdirSync(agCliDir);
+    const collectorOptions = { agDir: tmpAg, agCliDir, userStatus: null };
     const v1Path = path.join(tmpAg, 'token_usage_archive_v1.json');
     fs.writeFileSync(
       v1Path,
@@ -2169,7 +2173,7 @@ test('tech drawer, 20s full-trajectory scan, and attachment_scan.py are removed 
       }),
       'utf8'
     );
-    const h1 = await collector.collectTokenHistoryAsync({ agDir: tmpAg, userStatus: null });
+    const h1 = await collector.collectTokenHistoryAsync(collectorOptions);
     assert.equal(h1.summary.grandTotalTokens, 5000);
 
     // Update archive with larger size so stat cache invalidates immediately
@@ -2184,7 +2188,7 @@ test('tech drawer, 20s full-trajectory scan, and attachment_scan.py are removed 
       }),
       'utf8'
     );
-    const h2 = await collector.collectTokenHistoryAsync({ agDir: tmpAg, userStatus: null });
+    const h2 = await collector.collectTokenHistoryAsync(collectorOptions);
     assert.equal(h2.summary.grandTotalTokens, 12500);
   } finally {
     fs.rmSync(tmpAg, { recursive: true, force: true });
